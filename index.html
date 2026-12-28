@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b1d2c"><title>ฝากบอกปีใหม่</title>
+<meta name="description" content="เขียนฝากบอกปีใหม่ แล้วให้โดรนแปรอักษรขึ้นฟ้าให้คนที่คุณรัก">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link id="webfonts" rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Charm:wght@700&family=Chonburi&family=Itim&family=Kanit:wght@400;600&family=Mali:wght@600&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<canvas id="tree" role="img" aria-label="Happy New Year ต้นไม้ประดับไฟหลากสี มีหมีสองตัวนั่งข้างต้นไม้" hidden></canvas>
+
+<main id="home" class="over" hidden><div class="tools"><button class="snd"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="cross" d="m16 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><p class="tapskip">แตะเพื่อข้าม</p><div class="low">
+  <h1>อยากฝากบอกอะไร<br>กับคนที่คุณรักในปีใหม่</h1>
+  <p>เขียนแล้วส่งขึ้นฟ้าไปให้เขาดูกัน<br><small id="tip">ลองแตะกล่องของขวัญใต้ต้นไม้ดูสิ</small></p>
+  <button class="main" data-go="write">เขียนฝากบอก</button><br><button class="tomagic"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11V3.5a1.5 1.5 0 0 1 3 0V11V5a1.5 1.5 0 0 1 3 0v7V8a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8L3.300 14.800a1.600 1.600 0 0 1 2.400-2Z" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round"/></svg>เล่นเวทมนตร์มือ</button>
+</div></main>
+
+<i id="red" aria-hidden="true"></i>
+<main id="write" class="page" hidden>
+  <header><button data-go="home">กลับ</button></header>
+  <div class="desk">
+    <canvas id="live" role="img" aria-label="ตัวอย่างข้อความที่โดรนจะเรียง"></canvas>
+    <div class="hud">
+      <div id="letter">
+        <div class="two"><div><label for="to">ถึง</label><input id="to" maxlength="30" placeholder="ชื่อคนรับ" autocomplete="off"></div><div><label for="from">จาก</label><input id="from" maxlength="30" placeholder="ชื่อคุณ" autocomplete="off"></div></div>
+        <label for="body">ข้อความที่จะขึ้นฟ้า</label><textarea id="body" maxlength="3000" rows="5" placeholder="ก่อนข้ามปี อยากบอกเธอว่า..."></textarea>
+        <p id="plan"></p>
+        <button id="seal" class="main">ปล่อยโดรน</button>
+      </div>
+      <div id="ready" hidden>
+        <h2 id="addr"></h2>
+        <div class="row"><button id="file" class="main">บันทึกเป็นไฟล์</button><button id="make">สร้างลิงก์ส่ง</button></div>
+        <div id="fout" class="row" hidden><button id="fshare">แชร์ไฟล์นี้</button></div>
+        <div id="out" hidden><label for="link">ลิงก์ฝากบอก</label><input id="link" readonly>
+          <div class="row"><button id="copy">คัดลอกลิงก์</button><button id="share">แชร์</button><a class="btn" id="line" target="_blank" rel="noopener">ส่งทาง LINE</a></div></div>
+        <div class="row"><button id="preview">ดูโชว์อีกครั้ง</button><button id="unseal">แก้ข้อความ</button></div>
+      </div>
+      <p id="st" role="status"></p>
+    </div>
+  </div>
+</main>
+
+<main id="view" class="over" hidden><p class="tapskip">แตะเพื่อข้าม</p>
+  <div class="tools"><button class="snd"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="cross" d="m16 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button id="music" aria-pressed="false">เปิดเพลง</button><button id="skip">ข้าม</button></div>
+  <div id="gate" class="low"><h1 id="gt"></h1><p id="gf"></p><button class="main" id="open">เปิดดู</button></div>
+  <button id="env" hidden aria-label="เปิดซองจดหมาย"><u></u><i></i><b></b><em>★</em><span>แตะเพื่อเปิดซอง</span></button>
+  <div id="reveal" hidden><div id="stage"><canvas id="paper" aria-hidden="true"></canvas><canvas id="final" role="img"></canvas><i class="pen"></i><i class="shine"></i></div><div id="vbar" class="row"><button id="vprev">หน้าก่อน</button><span id="vno" aria-live="polite"></span><button id="vnext">หน้าถัดไป</button></div><div class="row"><button id="voice" class="main" hidden></button><button id="more">ของขวัญอีก 3 กล่อง</button><button class="tomagic">เวทมนตร์มือ</button><button id="again">ดูอีกครั้ง</button><button class="main" id="reply"></button></div></div>
+</main>
+<script src="card.js"></script><main id="magic" class="over" hidden>
+  <div class="tools"><button class="snd"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9Z" fill="currentColor"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.6 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="cross" d="m16 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button id="mshot">ถ่ายรูป</button><button id="mhelp">วิธีเล่น</button><button id="mback">กลับ</button></div>
+  <b id="mcount" hidden aria-live="assertive"></b><video id="mvid" muted playsinline hidden></video>
+  <div id="mlow"><p id="mst" role="status"></p><button id="mcam" class="main">เปิดกล้องจับมือ</button>
+    <div id="wbar" hidden><div id="wguess" class="row"></div><div class="row"><button id="wdone" class="main">เสร็จแล้ว</button><button id="wundo">ลบเส้นล่าสุด</button><button id="wclear">ล้าง</button><button id="wpaste">แปะลงการ์ด</button><button id="wread">อ่านเป็นตัวพิมพ์ (ส่งเส้นให้ Google)</button></div></div>
+    <div id="moves"><button data-g="open"><b>✋</b>แบมือ</button><button data-g="pinch"><b>🤏</b>จีบ</button><button data-g="fist"><b>✊</b>กำมือ</button><button data-g="point"><b>☝️</b>เขียน</button><button data-g="peace"><b>✌️</b>สองนิ้ว</button><button data-g="thumb"><b>👍</b>ยกโป้ง</button><button data-g="love"><b>🤟</b>ท่ารัก</button><button data-g="hearts"><b>🫶</b>สองมือ</button></div>
+    <small>ภาพจากกล้องอยู่ในเครื่องคุณเท่านั้น ไม่ถูกบันทึกหรือส่งออกไป</small></div>
+</main>
+<script src="letters.js"></script><script src="sky.js"></script><dialog id="photo" class="sheet" aria-labelledby="ptitle"><button id="pclose" aria-label="ปิด">×</button><h2 id="ptitle">รูปของคุณ</h2><img id="pimg" alt="ภาพท้องฟ้าที่ถ่ายไว้"><div class="row"><a id="psave" class="btn main" download="newyear.jpg">บันทึกรูป</a><button id="pshare">แชร์</button></div></dialog>
+<dialog id="help" class="sheet" aria-labelledby="htitle"><button id="hclose" aria-label="ปิด">×</button><h2 id="htitle">วิธีเล่นเวทมนตร์มือ</h2><ol><li>กด "เปิดกล้องจับมือ" แล้วอนุญาตให้ใช้กล้อง</li><li>ยกมือให้เห็นครบทุกนิ้ว ห่างกล้องราวหนึ่งช่วงแขน</li><li>ทำท่าค้างไว้ครู่หนึ่ง ปุ่มท่านั้นจะสว่างขึ้น</li></ol><dl><dt>✋ แบมือ</dt><dd>หันรูปตามมือ เลื่อนซ้ายขวาเพื่อหมุน ยื่นมือเข้าใกล้กล้องเพื่อขยาย</dd><dt>🤏 จีบ</dt><dd>โป้งแตะปลายนิ้วชี้ โดรนจะรวมเป็นลูกพลังงาน ยิ่งค้างนานยิ่งแรง ปล่อยแล้วระเบิดเป็นรูปถัดไป</dd><dt>✊ กำมือ</dt><dd>โดรนหมุนเป็นกาแล็กซีรอบกำปั้น</dd><dt>☝️ เขียน</dt><dd>ชูนิ้วชี้นิ้วเดียวแล้วเขียนกลางอากาศ ชูสองนิ้วเพื่อยกปากกาไปตัวถัดไป <b>แบมือค้างไว้</b>เมื่อเสร็จ โดรนจะแปรเป็นลายมือคุณ กำมือค้างไว้เพื่อล้าง ถ้าเปิด "อ่านเป็นตัวพิมพ์" เส้นที่เขียนจะถูกส่งให้ Google อ่าน (ไม่ส่งภาพจากกล้อง)</dd><dt>👋 ปัดมือ</dt><dd>แบมือแล้วปัดเร็ว ๆ ซ้ายหรือขวา โดรนปลิวไปเป็นรูปถัดไป</dd><dt>🙌 สองมือแบ</dt><dd>แบสองมือแล้วกางออกเพื่อขยาย หุบเข้าเพื่อย่อ เอียงมือเพื่อหมุน</dd><dt>✌️ สองนิ้ว</dt><dd>ขึ้นข้อความของคุณบนฟ้า</dd><dt>👍 ยกโป้ง</dt><dd>ขึ้นเลขปีใหม่ พร้อมพลุรัว ๆ</dd><dt>🫶 สองมือ</dt><dd>เอาปลายนิ้วชี้กับปลายนิ้วโป้งของสองมือมาชนกันเป็นรูปหัวใจ ได้หัวใจดวงใหญ่กับพลุเต็มฟ้า</dd><dt>🤟 ท่ารัก</dt><dd>กางโป้ง ชี้ และก้อย โดรนรวมเป็นหัวใจเต้น</dd></dl><p>ห้องสว่างจะจับมือได้แม่นกว่า ถ้าไม่มีกล้อง กดค้างบนจอแล้วปล่อยแทนท่าจีบ หรือกดปุ่มท่าด้านล่างได้เลย</p></dialog>
+<dialog id="gift" aria-labelledby="gtitle"><button id="gclose" aria-label="ปิด">×</button><h2 id="gtitle"></h2><div id="gbody"></div></dialog>
+<script src="sfx.js"></script><script src="gifts.js"></script><script src="fx.js"></script><script src="tree.js"></script><script src="hands.js"></script><script>/*CARD*/</script><script src="app.js"></script>
+</body></html>
