@@ -69,11 +69,16 @@
   $('fshare').onclick = async () => { try { await navigator.share({ files: [cardFile] }); } catch (e) { if (e.name !== 'AbortError') $('st').textContent = 'แชร์ไม่ได้ ลองส่งไฟล์จากดาวน์โหลดแทน'; } };
   $('preview').onclick = e => Fx.run(e, launch);
   if (window.SITE || location.protocol.startsWith('http')) { $('file').classList.remove('main'); $('make').classList.add('main'); $('file').before($('make')); } // ออนไลน์แล้วให้ส่งเป็นลิงก์ก่อน
-  // ---------- รุ่นที่อยู่บน claude.ai: ทั้งฉบับย่อเป็นรหัส a-z 0-9 กับ - ต่อท้ายลิงก์ ----------
+  // ---------- ลิงก์สั้น (เว็บหลักและ claude.ai): ทั้งฉบับย่อเป็นรหัส a-z 0-9 กับ - ต่อท้ายลิงก์ ----------
   const SITE = window.SITE || '';
   const Tiny = {
     pack(l) { const b = []; for (const ch of [l.to.trim(), l.from.trim(), l.body.trim()].join('\x01')) { const c = ch.codePointAt(0); if (c < 128) b.push(c); else if (c >= 0xE00 && c < 0xE80) b.push(c - 0xE00 + 128); else b.push(2, c >> 16, c >> 8 & 255, c & 255); } // อักษรไทยเหลือตัวละ 1 ไบต์
-      let s = ''; b.forEach(x => s += String.fromCharCode(x)); return 'm-' + btoa(s).replace(/=+$/, '').replace(/\+/g, '-0').replace(/\//g, '-1'); },
+      let s = ''; b.forEach(x => s += String.fromCharCode(x)); return 'm-' + this.safe(s); },
+    safe: s => btoa(s).replace(/=+$/, '').replace(/\+/g, '-0').replace(/\//g, '-1'), raw: t => atob(t.replace(/-0/g, '+').replace(/-1/g, '/')),
+    // เว็บหลัก: ข้อความยาวบีบอัดต่อเป็น z- แล้วใช้แบบที่สั้นกว่า
+    async zip(s, S) { const u = await Card.pipe(Uint8Array.from(s, c => c.charCodeAt(0)), S); let o = ''; u.forEach(x => o += String.fromCharCode(x)); return o; },
+    async short(l) { const m = this.pack(l); try { const z = 'z-' + this.safe(await this.zip(this.raw(m.slice(2)), new CompressionStream('deflate-raw'))); return z.length < m.length ? z : m; } catch { return m; } },
+    async open(h) { const z = String(h).match(/^#z-([A-Za-z0-9-]+)$/); if (!z) return this.read(h); try { return this.read('m-' + this.safe(await this.zip(this.raw(z[1]), new DecompressionStream('deflate-raw')))); } catch { return null; } },
     read(h) { const m = String(h).match(/(?:^|#)m-([A-Za-z0-9-]+)\s*$/); if (!m) return null;
       try { const s = atob(m[1].replace(/-0/g, '+').replace(/-1/g, '/')); let o = ''; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); if (c === 2) { o += String.fromCodePoint(s.charCodeAt(i + 1) << 16 | s.charCodeAt(i + 2) << 8 | s.charCodeAt(i + 3)); i += 3; } else o += c < 128 ? s[i] : String.fromCharCode(c - 128 + 0xE00); }
         const [to, from, ...b] = o.split('\x01'), body = b.join(' ').slice(0, 3000); if (!body.trim()) return null; const keep = letter; letter = { to: to.slice(0, 30), from: from.slice(0, 30), body }; try { return compose(); } finally { letter = keep; } } catch { return null; } }
@@ -84,7 +89,7 @@
     $('gotin').oninput = e => { const v = e.target.value.trim(), c = v && Tiny.read(v); b.lastChild.textContent = v && !c ? 'ลิงก์ไม่ครบ ลองคัดลอกมาใหม่ทั้งอัน' : ''; if (c) { e.target.value = ''; preview = false; show(c); } };
   }
   $('make').onclick = async () => {
-    try { if (SITE) $('link').value = SITE + '#' + Tiny.pack(letter); else { const u = new URL(location.href); u.hash = 'c=' + await Card.encode(compose()); $('link').value = u.href; } } catch { $('st').textContent = 'เบราว์เซอร์นี้เก่าเกินไป สร้างลิงก์ไม่ได้ ลองอัปเดตเบราว์เซอร์ก่อน'; return; }
+    try { if (SITE || location.protocol.startsWith('http')) $('link').value = (SITE || location.origin + location.pathname) + '#' + (SITE ? Tiny.pack(letter) : await Tiny.short(letter)); else { const u = new URL(location.href); u.hash = 'c=' + await Card.encode(compose()); $('link').value = u.href; } } catch { $('st').textContent = 'เบราว์เซอร์นี้เก่าเกินไป สร้างลิงก์ไม่ได้ ลองอัปเดตเบราว์เซอร์ก่อน'; return; }
     $('line').href = 'https://line.me/R/share?text=' + encodeURIComponent('มีฝากบอกปีใหม่ถึงเธอ\n' + $('link').value); $('out').hidden = false; $('fout').hidden = true; $('share').hidden = !!SITE || !navigator.share;
     $('st').textContent = location.protocol === 'file:' ? 'ตอนนี้เว็บยังอยู่ในเครื่อง ลิงก์จะเปิดได้แค่เครื่องนี้จนกว่าจะอัปขึ้นเน็ต ถ้าจะส่งตอนนี้ให้ใช้ไฟล์' : $('link').value.length > 4000 ? 'ลิงก์ค่อนข้างยาว บางแอปอาจตัดลิงก์ ลองเปิดทดสอบก่อนส่ง' : 'ลิงก์พร้อมส่งแล้ว';
   };
@@ -130,7 +135,7 @@
   $('mback').onclick = e => Fx.run(e, () => { go(back); if (back === 'view') { Sky.idle(); reveal(); } }, 'snow');
   addEventListener('resize', () => { if (!$('write').hidden) { grow(); live.resize(); } if (!$('reveal').hidden) flip(vi); });
   async function boot() { await Promise.race([Card.fonts, new Promise(r => setTimeout(r, 2500))]); const m = location.hash.match(/^#c=([\w-]+)/); preview = false;
-    const tiny = SITE && Tiny.read(location.hash); if (tiny) return show(tiny); if (SITE && location.hash.startsWith('#m-')) { go('home'); $('got').lastChild.textContent = 'ลิงก์นี้ไม่ครบ ลองวางลิงก์เต็มที่ได้รับตรงนี้'; return; }
+    const tiny = await Tiny.open(location.hash); if (tiny) return show(tiny); if (/^#[mz]-/.test(location.hash)) { go('home'); if (SITE) $('got').lastChild.textContent = 'ลิงก์นี้ไม่ครบ ลองวางลิงก์เต็มที่ได้รับตรงนี้'; else document.querySelector('#home p').textContent = 'ลิงก์ฝากบอกนี้ไม่สมบูรณ์ ลองขอให้คนส่งคัดลอกมาใหม่อีกครั้ง'; return; }
     if (!m && window.CARD) try { return show(Card.clean(window.CARD)); } catch {}
     if (m) try { return show(await Card.decode(m[1])); } catch { go('home'); document.querySelector('#home p').textContent = 'ลิงก์ฝากบอกนี้ไม่สมบูรณ์ ลองขอให้คนส่งคัดลอกมาใหม่อีกครั้ง'; return; } go('home'); }
   Card.fonts.then(() => { if (!$('write').hidden) { grow(); live.resize(); } }); addEventListener('hashchange', boot); boot();

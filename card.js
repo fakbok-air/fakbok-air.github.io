@@ -118,5 +118,5 @@ window.Card = (() => {
   // ฟอนต์โหลดเบื้องหลัง เว็บเปิดได้ก่อนแม้เน็ตช้า
   const fl = document.getElementById('webfonts'), css = fl.sheet && fl.media === 'all' ? Promise.resolve() : new Promise(r => { fl.addEventListener('load', () => setTimeout(r, 50)); fl.addEventListener('error', r); });
   const fonts = css.then(() => Promise.allSettled(FONTS.map(f => document.fonts.load(`${f[2]} 40px ${f[0]}`, 'กa'))));
-  const api = { layout, MAXPICS, FRAMES, loadPics, used, shrink, mini, W, H, FONTS, COLORS, STICKERS, BG, BGORDER, DARK, MAXPAGES, fit, draw, bg, hit, clean, encode, decode, words, fonts }; return api;
+  const api = { layout, MAXPICS, FRAMES, loadPics, used, shrink, mini, W, H, FONTS, COLORS, STICKERS, BG, BGORDER, DARK, MAXPAGES, fit, draw, bg, hit, clean, pipe, encode, decode, words, fonts }; return api;
 })();
