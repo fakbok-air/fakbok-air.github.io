@@ -44,23 +44,24 @@ window.Hands = (() => {
   function start(text) { stop(); $('mcam').hidden = $('mcam').disabled = false; say(window.SITE && !window.CAM ? 'กดค้างบนจอแล้วปล่อย หรือแตะท่ามือด้านล่าง' : 'กดเปิดกล้อง หรือกดค้างบนจอแล้วปล่อย'); M.x = innerWidth / 2; M.y = innerHeight * .4; Sky.magic(M, text); }
   // เมาส์หรือนิ้ว: ขยับ = หมุน, กดค้าง = จีบ, ปล่อย = ระเบิด
   const box = $('magic'), at = e => { M.x = e.clientX; M.y = e.clientY; };
-  box.addEventListener('pointerdown', e => { if (live || e.target.closest('button')) return; at(e); M.on = true; M.g = M.pen ? 'point' : 'pinch'; tell(); try { box.setPointerCapture(e.pointerId); } catch {} });
+  box.addEventListener('pointerdown', e => { if (live || e.target.closest('button,#wbar,#moves')) return; at(e); M.on = true; M.g = M.pen ? 'point' : 'pinch'; tell(); try { box.setPointerCapture(e.pointerId); } catch {} });
   box.addEventListener('pointermove', e => { if (live) return; at(e); if (!M.g) M.g = 'open'; M.on = true; tell(); });
   for (const n of ['pointerup', 'pointercancel']) box.addEventListener(n, () => { if (live) return; if (M.pen) { M.g = 'lift'; return; } if (M.g !== 'pinch') return; M.g = 'open'; tell(); });
   document.querySelectorAll('#moves [data-g]').forEach(b => b.onclick = () => { if (live) { if (b.dataset.g === 'point') say(HOW); return; } Sky.ink('clear'); M.pen = b.dataset.g === 'point'; if (M.pen) { M.on = true; M.g = 'lift'; tell(); say('ใช้นิ้วหรือเมาส์ลากเขียนบนฟ้าได้เลย เขียนเสร็จกด "เสร็จแล้ว"'); return; } M.on = true; M.x = innerWidth / 2; M.y = innerHeight * .4; M.g = b.dataset.g; tell(); if (M.g === 'pinch') setTimeout(() => { if (!live && M.g === 'pinch') { M.g = 'open'; tell(); } }, 1300); });
   // ---------- เขียนข้อความ ----------
-  const HOW = 'ชูนิ้วชี้เพื่อเขียน ชูสองนิ้วเพื่อยกปากกา แบมือค้างไว้เมื่อเขียนเสร็จ กำมือค้างไว้เพื่อล้าง'; let strokes = null, text = '', job = 0, auto = false; try { auto = localStorage.nyRead === '1'; } catch {}
-  function bar(s) { $('wbar').hidden = !s; $('wdone').hidden = $('wundo').hidden = $('wclear').hidden = s !== 'write'; $('wpaste').hidden = s !== 'said' || !api.onpaste; if (s !== 'said') { $('wguess').replaceChildren(); text = ''; job++; } $('wread').setAttribute('aria-pressed', auto); }
-  M.onink = (s, st) => { bar(s); if (s === 'write') say(live ? HOW : 'เขียนต่อได้เลย เสร็จแล้วกดปุ่มด้านล่าง'); if (s === 'said') { strokes = st; if (M.pen) { M.pen = false; M.g = 'open'; tell(); } say(live ? 'โดรนแปรเป็นลายมือคุณแล้ว ทำมือจีบแล้วปล่อยเพื่อไปรูปถัดไป' : 'โดรนแปรเป็นลายมือคุณแล้ว'); if (auto) read(); } };
-  async function read() { // อ่านลายมือเป็นตัวพิมพ์ ส่งเฉพาะพิกัดเส้นไปที่บริการของ Google เมื่อผู้ใช้เปิดเอง
-    const id = ++job, st = strokes; if (!st) return; say('กำลังอ่านลายมือ');
+  const HOW = 'ชูนิ้วชี้เพื่อเขียน ชูสองนิ้วเพื่อยกปากกา แบมือค้างไว้เมื่อเขียนเสร็จ กำมือค้างไว้เพื่อล้าง'; let strokes = null, text = '', job = 0;
+  function bar(s) { $('wbar').hidden = !s; $('wdone').hidden = $('wundo').hidden = $('wclear').hidden = s !== 'write'; $('wpaste').hidden = s !== 'said' || !api.onpaste; if (s !== 'said') { $('wguess').replaceChildren(); text = ''; job++; M.busy = false; } }
+  M.onink = (s, st) => { bar(s); if (s === 'write') say(live ? HOW : 'เขียนต่อได้เลย เสร็จแล้วกดปุ่มด้านล่าง'); if (s === 'said') { strokes = st; if (M.pen) { M.pen = false; M.g = 'open'; tell(); } say(live ? 'โดรนแปรเป็นลายมือคุณแล้ว ทำมือจีบแล้วปล่อยเพื่อไปรูปถัดไป' : 'โดรนแปรเป็นลายมือคุณแล้ว'); } };
+  async function read() { // อ่านลายมือเป็นตัวพิมพ์ ส่งเฉพาะพิกัดเส้นไปที่บริการของ Google เมื่อผู้ใช้กดปุ่มเอง
+    const id = ++job, st = strokes; if (!st) return; M.busy = true; $('wread').disabled = true; say('กำลังอ่านลายมือ');
     try { const t0 = st[0][0][2], r = await (await fetch('https://inputtools.google.com/request?itc=th-t-i0-handwrit&app=demopage', { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(8000), headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ options: 'enable_pre_space', requests: [{ writing_guide: { writing_area_width: innerWidth, writing_area_height: innerHeight }, pre_context: '', max_num_results: 4, max_completions: 0, language: 'th', ink: st.map(s => [s.map(p => Math.round(p[0])), s.map(p => Math.round(p[1])), s.map(p => p[2] - t0)]) }] }) })).json(); if (id !== job) return;
       const list = (r[0] === 'SUCCESS' && r[1]?.[0]?.[1] || []).filter(s => typeof s === 'string' && s.trim()).map(s => s.trim().slice(0, 60)).slice(0, 4); if (!list.length) throw Error('empty');
       const pick = s => { text = s; Sky.sayText(s); [...$('wguess').children].forEach(b => b.setAttribute('aria-pressed', b.textContent === s)); }; $('wguess').replaceChildren(...list.map(s => { const b = document.createElement('button'); b.textContent = s; b.onclick = () => pick(s); return b; })); pick(list[0]); say(list.length > 1 ? 'ถ้าอ่านผิด เลือกคำที่ถูกได้' : 'อ่านได้แล้ว');
-    } catch (e) { if (id === job) { console.warn(e); say('อ่านเป็นตัวพิมพ์ไม่ได้ เลยใช้ลายมือของคุณแทน'); } }
+    } catch (e) { if (id === job) { console.warn(e); say(e.message === 'empty' ? 'อ่านไม่ออก ลองเขียนตัวใหญ่ขึ้นแล้วกดใหม่' : 'ติดต่อ Google ไม่ได้ เช็กอินเทอร์เน็ตแล้วกดอีกครั้ง'); } }
+    finally { if (id === job) M.busy = false; $('wread').disabled = false; }
   }
   $('wdone').onclick = () => Sky.ink('done'); $('wundo').onclick = () => Sky.ink('undo'); $('wclear').onclick = () => Sky.ink('clear');
-  $('wread').onclick = () => { auto = !auto; try { localStorage.nyRead = auto ? '1' : '0'; } catch {} $('wread').setAttribute('aria-pressed', auto); if (auto && !$('wpaste').hidden || auto && strokes && !text && $('wdone').hidden) read(); };
+  $('wread').onclick = () => { if (!$('wdone').hidden) { strokes = null; Sky.ink('done'); if (!strokes) return say('เส้นสั้นไป ลองเขียนใหม่อีกครั้ง'); } read(); }; // กดตอนกำลังเขียนอยู่ = เสร็จแล้วอ่านเลย
   $('wpaste').onclick = () => { api.onpaste?.(strokes, text); $('wpaste').hidden = true; say('แปะลงการ์ดของคุณแล้ว'); Sfx.play('pop'); };
   $('mhelp').onclick = () => $('help').showModal(); $('hclose').onclick = () => $('help').close();
   // ถ่ายรูป: นับ 3 แล้วเก็บภาพท้องฟ้า

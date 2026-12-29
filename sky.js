@@ -230,10 +230,12 @@ window.Sky = (() => {
   const SPECIAL = { peace: () => words[0], love: () => ({ shape: 'heart' }), hearts: () => ({ shape: 'heart' }), thumb: () => yearF }; let yearF = null;
   function assign(f) { const T = targets(f); T.forEach((o, i) => { const j = R() * (i + 1) | 0; [T[i], T[j]] = [T[j], T[i]]; }); drones.forEach((q, i) => q.o = T[i]); frames = [f]; fi = 0; f.turn = 0; f.zoom = 1; f.cx = W / 2; mt = t; }
   // ---------- เขียนกลางอากาศ: ชี้ = จรดปากกา, ท่าอื่น = ยกปากกา, แบมือค้าง = เสร็จ, กำมือค้าง = ล้าง ----------
-  let ink = [], pen = null, said = null, hold = 0, holdG = null, inkSt = '', swipe = 0, sx0 = 0; const HOLDS = .9, base = () => said ? said[0] : { shape: FORMS[mi] };
+  let ink = [], pen = null, said = null, hold = 0, holdG = null, inkSt = '', swipe = 0, sx0 = 0, lock = 0; const HOLDS = .9, base = () => said ? said[0] : { shape: FORMS[mi] };
   const long = s => { let n = 0; for (let i = 1; i < s.length; i++) n += Math.hypot(s[i][0] - s[i - 1][0], s[i][1] - s[i - 1][1]); return n; };
   function inkState() { const s = ink.length ? 'write' : said ? 'said' : ''; if (s !== inkSt) { inkSt = s; hand.onink?.(s, s === 'said' ? said.strokes : null); } }
   function writeInk(g0, dt) {
+    if (lock) { lock = g0 === 'point' ? .5 : Math.max(0, lock - dt); if (g0 === 'point') g0 = 'lift'; } // กดปุ่มเสร็จทั้งที่ยังชูนิ้วอยู่ ต้องเอานิ้วลงก่อนจึงเริ่มเขียนใหม่ได้
+    if (hand.busy && hand.pts) g0 = 'lift'; // ระหว่างอ่านลายมือ ไม่ให้ท่ามือมาล้างผล
     if (g0 === 'point') { if (!pen) { pen = []; ink.push(pen); hold = 0; if (ink.length === 1) said = null; Sfx.play('squeak'); } const l = pen[pen.length - 1]; if (!l || Math.hypot(l[0] - hand.x, l[1] - hand.y) > 2) { if (pen.length < 1500) pen.push([hand.x, hand.y, t * 1000 | 0]); } }
     else { if (pen) { if (hand.pts && long(pen) < 5) ink.pop(); pen = null; }
       if (ink.length && (hand.pts && (g0 === 'open' || g0 === 'fist') || !g0)) { if (holdG !== g0) { holdG = g0; hold = 0; } hold += dt; if (hold > (g0 ? HOLDS : 3)) { hold = 0; if (g0 === 'fist') { ink = []; Sfx.play('whoosh'); } else endInk(); } } else { hold = 0; holdG = null; } }
@@ -241,11 +243,14 @@ window.Sky = (() => {
   }
   function endInk() { // เส้นที่เขียน -> จุดโดรนเรียงตามลายมือ ขยายให้พอดีฟ้า
     pen = null; const st = ink.filter(s => s.length); ink = []; if (st.reduce((n, s) => n + long(s), 0) < 40) return inkState();
+    said = [inkFrame(st)]; said.strokes = st; wi = 0; wt = t; mg0 = 'done'; burst(W * .25, H * .3, S1() * .3); burst(W * .75, H * .26, S1() * .3); Sfx.play('chime'); Sfx.play('bells'); inkState();
+  }
+  function inkFrame(st) {
     const all = st.flat(), x0 = Math.min(...all.map(p => p[0])), x1 = Math.max(...all.map(p => p[0])), y0 = Math.min(...all.map(p => p[1])), y1 = Math.max(...all.map(p => p[1])), k = Math.min(W * .84 / (x1 - x0 + 1), H * .34 / (y1 - y0 + 1), 2.2), pts = [];
     const lines = st.map(s => { let p = s.map(q => [W / 2 + (q[0] - (x0 + x1) / 2) * k, H * .36 + (q[1] - (y0 + y1) / 2) * k]); for (let n = 0; n < 3; n++) p = p.map((q, i) => i && i < p.length - 1 ? [(p[i - 1][0] + q[0] * 2 + p[i + 1][0]) / 4, (p[i - 1][1] + q[1] * 2 + p[i + 1][1]) / 4] : q); return p; });
     const L = lines.reduce((n, s) => n + long(s), 0), rows = L * 3 / 6 < 1900 ? 3 : L * 2 / 6 < 1900 ? 2 : 1, gap = Math.max(6, L * rows / 1900);
     for (const p of lines) { const len = long(p), n = Math.max(1, Math.round(len / gap)); let j = 1, d = 0; for (let i = 0; i <= n; i++) { const want = len * i / n; let a = p[0], b = p[1] || p[0], seg = 0; while (j < p.length) { a = p[j - 1]; b = p[j]; seg = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d + seg >= want || j === p.length - 1) break; d += seg; j++; } const e = seg ? Math.min(1, (want - d) / seg) : 0, ux = seg ? (b[0] - a[0]) / seg : 1, uy = seg ? (b[1] - a[1]) / seg : 0; for (let r = 0; r < rows; r++) { const o = (r - (rows - 1) / 2) * gap; pts.push([a[0] + (b[0] - a[0]) * e - uy * o, a[1] + (b[1] - a[1]) * e + ux * o]); } } }
-    pts.half = (y1 - y0) * k / 2 + 10; pts.wide = (x1 - x0) * k; pts.dot = Math.min(13, gap * 1.6); said = [{ text: ['ink' + t], pts }]; said.strokes = st; wi = 0; wt = t; mg0 = 'done'; burst(W * .25, H * .3, S1() * .3); burst(W * .75, H * .26, S1() * .3); Sfx.play('chime'); Sfx.play('bells'); inkState();
+    pts.half = (y1 - y0) * k / 2 + 10; pts.wide = (x1 - x0) * k; pts.dot = Math.min(13, gap * 1.6); return { text: ['ink' + t], pts };
   }
   const S1 = () => Math.min(W, H);
   function sayText(text) { const f = split(text).map(text => ({ text })); if (!f.length || mode !== 'magic' || ink.length) return; f.strokes = said?.strokes; f.said = text; said = f; wi = 0; wt = t; mg0 = 'done'; Sfx.play('chime'); }
@@ -338,11 +343,12 @@ window.Sky = (() => {
   const run = () => { cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop); };
   const ground = () => drones.forEach((q, i) => { q.x = W * (.1 + .8 * (i % 80) / 80); q.y = H * .8 - (i / 80 | 0) * 3; });
   size(); let rz = 0; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(resized, 150); });
-  function resized() { if (W === innerWidth && H === innerHeight && dpr === DPR()) return; size(); frames.forEach(f => { delete f.pts; }); if (mode === 'drone' && !frames[fi].boom) form(fi); if (mode === 'magic') { for (const w of [...words, yearF]) w.pts = null; ink = []; pen = said = null; inkState(); assign(SPECIAL[mg0]?.() || { shape: FORMS[mi] }); } if (still) draw(); }
+  // แถบที่อยู่ของมือถือยุบหรือโผล่ก็เข้ามาตรงนี้ จึงต้องเก็บเส้นที่เขียนไว้
+  function resized() { if (W === innerWidth && H === innerHeight && dpr === DPR()) return; const W0 = W, H0 = H; size(); frames.forEach(f => { delete f.pts; }); if (mode === 'drone' && !frames[fi].boom) form(fi); if (mode === 'magic') { for (const w of [...words, yearF]) w.pts = null; if (W !== W0) for (const s of ink) for (const p of s) { p[0] *= W / W0; p[1] *= H / H0; } if (said?.said) for (const w of said) w.pts = null; else if (said) said[0] = inkFrame(said.strokes); assign(SPECIAL[mg0]?.() || (said ? said[wi] : base())); } if (still) draw(); }
   return {
     ascii() { mode = 'ascii'; done = null; if (still) { t += 1; draw(); t += .8; draw(); } else run(); },
-    photo, crop, sayText, ink(cmd) { if (cmd === 'done') endInk(); else if (cmd === 'undo') { pen = null; ink.pop(); inkState(); } else { pen = null; ink = []; if (cmd === 'forget') said = null; inkState(); } },
-    magic(state, text) { mode = 'magic'; const pi = FORMS.indexOf('photo'); if (pi >= 0) FORMS.splice(pi, 1); if (portrait) FORMS.splice(1, 0, 'photo'); hand = state; ink = []; pen = said = null; inkSt = ''; hold = swipe = 0; sx0 = hand.x; done = null; party = []; bursts = []; trail = []; show = { colour: 'rainbow' }; mg0 = null; mi = 0; free = charge = turnV = 0; words = split(text).map(text => ({ text })); if (!words.length) words = [{ text: ['รักนะ'] }]; yearF = { text: [year()] }; const later = [...words, yearF], step = () => { const f = later.shift(); if (!f || mode !== 'magic') return; f.pts ||= points(f.text); setTimeout(step, 120); }; setTimeout(step, 700); ground(); for (const q of drones) { q.vx = q.vy = 0; q.sh = 1; } assign({ shape: FORMS[0] }); ft = t - 9; run(); },
+    photo, crop, sayText, ink(cmd) { if (cmd !== 'done') lock = 0; if (cmd === 'done') { lock = .5; endInk(); } else if (cmd === 'undo') { pen = null; ink.pop(); inkState(); } else { pen = null; ink = []; if (cmd === 'forget') said = null; inkState(); } },
+    magic(state, text) { mode = 'magic'; const pi = FORMS.indexOf('photo'); if (pi >= 0) FORMS.splice(pi, 1); if (portrait) FORMS.splice(1, 0, 'photo'); hand = state; lock = 0; ink = []; pen = said = null; inkSt = ''; hold = swipe = 0; sx0 = hand.x; done = null; party = []; bursts = []; trail = []; show = { colour: 'rainbow' }; mg0 = null; mi = 0; free = charge = turnV = 0; words = split(text).map(text => ({ text })); if (!words.length) words = [{ text: ['รักนะ'] }]; yearF = { text: [year()] }; const later = [...words, yearF], step = () => { const f = later.shift(); if (!f || mode !== 'magic') return; f.pts ||= points(f.text); setTimeout(step, 120); }; setTimeout(step, 700); ground(); for (const q of drones) { q.vx = q.vy = 0; q.sh = 1; } assign({ shape: FORMS[0] }); ft = t - 9; run(); },
     idle() { mode = 'after'; party = []; done = null; if (still) draw(); else run(); },
     play(m, text, cb, opt = {}) { mode = m; party = []; show = { colour: 'rainbow', shapes: [], to: '', from: '', ...opt }; ptr.f = 0; msg = text; done = cb; bursts = []; ft = t;
       if (still || m === 'mail') { mode = 'after'; if (still) draw(); else run(); return finish(done = cb); }
