@@ -139,6 +139,14 @@ window.Sky = (() => {
       for (const [hx, hy, s] of [[-.8, .5, .13], [.8, .62, .16], [.02, .92, .12]]) for (const q of [1, .62, .25]) for (let i = 0, n = 40 * q | 0; i < n; i++) { const a = i / n * TAU; out.push({ x: hx + 16 * Math.sin(a) ** 3 / 16 * s * q, y: hy + (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16 * s * q, z: .1, c: [255, 60, 120], g: 'float' }); }
       return out; },
     heart: () => { const out = []; for (let j = 0; j < 17; j++) { const f = (j - 8) / 8.7 * Math.PI / 2, z = Math.sin(f), s = Math.cos(f), n = 8 + 118 * s | 0; for (let i = 0; i < n; i++) { const a = (i + j % 2 / 2) / n * TAU, x = 16 * Math.sin(a) ** 3, y = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a); out.push({ x: x / 17 * s, y: (y + 2) / 17 * s, z: z * .42, nx: x / 16 * s, nz: z, c: mix([255, 20, 60], [255, 95, 150], .5 + y / 34), g: 'beat' }); } } return out; },
+    cupid: () => { // หัวใจสองดวงคล้องกัน มีศรทองปักทะลุ (ท่าสองมือ)
+      const out = [], dot = (x, y, z, c, g) => out.push({ x, y, z, c, g });
+      for (const [m, A, B] of [[-1, [255, 25, 80], [255, 120, 165]], [1, [125, 70, 255], [90, 215, 255]]]) for (const [s, n] of [[1, 190], [.91, 174], [.82, 156], [.73, 140]]) for (let i = 0; i < n; i++) { const a = i / n * TAU, x = Math.sin(a) ** 3 * .54 * s, y = (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a) + 2) / 16 * .54 * s, w = m * -.2; dot(m * .35 + x * Math.cos(w) - y * Math.sin(w), x * Math.sin(w) + y * Math.cos(w) + m * .08, m * x * .35, mix(A, B, .5 + y), m < 0 ? 'beatL' : 'beatR'); }
+      const w = .36, on = (u, v, z = 0) => dot(u * Math.cos(w) - v * Math.sin(w), u * Math.sin(w) + v * Math.cos(w), z, C.gd, 'arrow');
+      for (let i = 0; i < 90; i++) for (const v of [-.012, .012]) on(-.92 + i / 89 * 1.76, v, .12);
+      for (let i = 0; i < 12; i++) for (let j = 0; j <= i; j++) on(1 - i * .02, (j - i / 2) * .024, .12);
+      for (let k = 0; k < 5; k++) for (const m of [-1, 1]) for (let i = 1; i < 9; i++) on(-.7 - k * .05 - i * .012, m * i * .017, .12);
+      return out; },
     butterfly: () => { const out = []; for (const k of [1, .84, .67, .5, .33]) { const n = 420 * k | 0; for (let i = 0; i < n; i++) { const a = i / n * TAU, r = (Math.exp(Math.sin(a)) - 2 * Math.cos(4 * a) + Math.sin((2 * a - Math.PI) / 24) ** 5) / 4.1 * k, x = Math.cos(a) * r, y = Math.sin(a) * r; if (Math.hypot(x, y) < .17 + (1 - k) * .12) continue; out.push({ x, y, z: 0, c: k === 1 ? [120, 235, 255] : mix([255, 70, 190], [110, 90, 255], (k - .33) * 1.7), g: 'wing' }); } }
       for (let i = 0; i < 70; i++) out.push({ x: Math.sin(i * 2.4) * .025, y: .34 - i / 70 * .75, z: Math.cos(i * 2.4) * .025, c: C.gd }); for (const m of [-1, 1]) for (let i = 0; i < 26; i++) { const u = i / 25; out.push({ x: m * (.02 + u * u * .26), y: .34 + u * .36, z: 0, c: C.gd }); } return out; },
     star: () => { const out = []; for (const [k, z] of [[1, 0], [.86, .1], [.68, .17], [.48, .23], [.27, .27], [.1, .29]]) for (const m of z ? [-1, 1] : [0]) for (const [x, y] of outline(150 * k + 10 | 0, k, k * .46)) out.push({ x, y, z: z * m, c: mix(C.gd, WHITE, 1 - k), g: 'glint' }); return out; },
@@ -191,6 +199,8 @@ window.Sky = (() => {
     else if (o.g === 'wave') { const w = Math.sin(t * 6) * .32 - .25, px = .42 * k, py = .12 * k, dx = x - px, dy = y - py; x = px + dx * Math.cos(w) - dy * Math.sin(w); y = py + dx * Math.sin(w) + dy * Math.cos(w); }
     else if (o.g === 'legA' || o.g === 'legB') x += Math.sin(t * 7 + (o.g === 'legA' ? 0 : Math.PI)) * .2 * (y - .15 * k);
     else if (o.g === 'beat') { const w = t * 1.25 % 1, b = 1 + .1 * Math.exp(-w * 7) + .06 * Math.exp(-(((w - .22) * 14) ** 2)); x *= b; y *= b; z *= b; }
+    else if (o.g === 'beatL' || o.g === 'beatR') { const m = o.g === 'beatL' ? -1 : 1, w = (t * 1.25 + (m > 0 ? .5 : 0)) % 1, b = 1 + .1 * Math.exp(-w * 7), px = m * .35 * k; x = px + (x - px) * b; y *= b; } // เต้นสลับกัน
+    else if (o.g === 'arrow') { const d = Math.sin(t * 2.2) * .035 * k; x += d * Math.cos(.36); y -= d * Math.sin(.36); sh = 1.25; }
     else if (o.g === 'wing') { const w = .15 + .5 * (1 + Math.sin(t * 5.5)); z = Math.abs(x) * Math.sin(w); x *= Math.cos(w); }
     else if (o.g === 'lid') y -= Math.max(0, Math.sin(t * 3.5 - .5)) ** 2 * .11 * k;
     else if (o.g === 'float') y -= Math.sin(t * 2.2 + x * .02) * .06 * k;
@@ -227,7 +237,7 @@ window.Sky = (() => {
   }
   // ---------- เวทมนตร์มือ: โดรนวิ่งตามแรงดึง จึงไหลลื่นตามมือ ----------
   let hand = null, mg0 = null, mi = 0, mt = 0, free = 0, charge = 0, words = [], wi = 0, wt = 0, turnV = 0, trail = []; const FORMS = ['tree', 'bear', 'butterfly', 'heart', 'goat', 'star'];
-  const SPECIAL = { peace: () => words[0], love: () => ({ shape: 'heart' }), hearts: () => ({ shape: 'heart' }), thumb: () => yearF }; let yearF = null;
+  const SPECIAL = { peace: () => words[0], love: () => ({ shape: 'heart' }), hearts: () => ({ shape: 'cupid' }), thumb: () => yearF }; let yearF = null;
   function assign(f) { const T = targets(f); T.forEach((o, i) => { const j = R() * (i + 1) | 0; [T[i], T[j]] = [T[j], T[i]]; }); drones.forEach((q, i) => q.o = T[i]); frames = [f]; fi = 0; f.turn = 0; f.zoom = 1; f.cx = W / 2; mt = t; }
   // ---------- เขียนกลางอากาศ: ชี้ = จรดปากกา, ท่าอื่น = ยกปากกา, แบมือค้าง = เสร็จ, กำมือค้าง = ล้าง ----------
   let ink = [], pen = null, said = null, hold = 0, holdG = null, inkSt = '', swipe = 0, sx0 = 0, lock = 0; const HOLDS = .9, base = () => said ? said[0] : { shape: FORMS[mi] };
